@@ -337,21 +337,24 @@ function classify(f) {
   for (const id in T) { const d = distTo(f, id); if (d != null && (!best || d < best.d)) best = {id, d}; }
   return best;
 }
+const MAX_MISS = 2;   // so viele wacklige Bilder in Folge brechen das Halten nicht ab
 function makeMatcher() {
-  let held = 0, cool = 0;
+  let held = 0, cool = 0, miss = 0;
   return {
-    reset(c = 0) { held = 0; cool = c; },
+    reset(c = 0) { held = 0; miss = 0; cool = c; },
     update(f, target) {
       const s = {seen:null, dist:null, match:false, hold:0, success:false, hand:!!f};
-      if (!f) { held = 0; return s; }
+      if (!f) { held = 0; miss = 0; return s; }
       const best = classify(f);
       if (best && best.d < S.threshold * 1.6) s.seen = best.id;
       s.dist = distTo(f, target);
       s.match = s.dist != null && best?.id === target && s.dist < S.threshold;
-      if (cool > 0) { cool--; held = 0; return s; }
-      held = s.match ? held + 1 : 0;
+      if (cool > 0) { cool--; held = 0; miss = 0; return s; }
+      if (s.match) { held++; miss = 0; }
+      else if (held > 0 && ++miss <= MAX_MISS) { /* Ausreisser: Fortschritt halten, nicht zaehlen */ }
+      else { held = 0; miss = 0; }
       s.hold = Math.min(1, held / S.hold);
-      if (held >= S.hold) { s.success = true; held = 0; }
+      if (held >= S.hold) { s.success = true; held = 0; miss = 0; }
       return s;
     }
   };
