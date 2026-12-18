@@ -317,7 +317,7 @@ const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); retur
 
 let T = load("dgs.vorlagen", {});                       // Handform -> [[40 Zahlen], …]
 let P = load("dgs.fortschritt", {boxes:{}, correct:0, wrong:0});
-let S = Object.assign({threshold:0.22, hold:8}, load("dgs.einstellungen", {}));
+let S = Object.assign({threshold:0.26, hold:8}, load("dgs.einstellungen", {}));
 let OWN = load("dgs.woerter", []);
 
 const has = id => (T[id]?.length || 0) > 0;
