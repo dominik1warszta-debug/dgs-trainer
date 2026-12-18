@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DGS Trainer</title>
+<meta name="description" content="Das Fingeralphabet der Deutschen Gebärdensprache (DGS) lernen: Handformen aufnehmen, abfragen lassen und Wörter buchstabieren – die Kamera erkennt deine Hand direkt im Browser.">
+<meta name="theme-color" content="#07141a">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DGS Trainer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;
+  --bg:#07141a;--ink:#eaf6f6;--muted:#9bb7bb;
+  --card:rgba(255,255,255,.07);--line:rgba(255,255,255,.14);
+  --deep:#2fb5b0;--accent:#ff6b4a;--ok:#3ddc97;--warn:#ffb057;
+  --blur:blur(22px) saturate(160%)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:
+  radial-gradient(40% 35% at 15% 10%,rgba(47,181,176,.45),transparent 70%),
+  radial-gradient(35% 30% at 90% 30%,rgba(255,107,74,.28),transparent 70%),
+  radial-gradient(45% 40% at 40% 95%,rgba(15,76,92,.85),transparent 70%),var(--bg)}
+button,input{font:inherit}
+header{padding:calc(env(safe-area-inset-top) + 14px) 16px 0}
+.wrap{max-width:980px;margin:0 auto}
+h1{font:600 clamp(26px,6vw,40px)/1.05 Fredoka,system-ui,sans-serif;margin:0 0 4px}
+header p{margin:0 0 4px;color:var(--muted);max-width:60ch}
+nav{position:fixed;z-index:20;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 10px);width:min(520px,calc(100% - 20px));display:flex;gap:4px;padding:6px;border-radius:26px;
+  background:rgba(16,34,40,.6);border:1px solid var(--line);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
+nav a{flex:1;text-align:center;color:var(--muted);text-decoration:none;padding:12px 4px;border-radius:20px;font-weight:700;font-size:14px;white-space:nowrap}
+nav a[aria-current]{background:rgba(255,255,255,.14);color:var(--ink)}
+main{padding:18px 16px calc(env(safe-area-inset-bottom) + 110px)}
+[hidden]{display:none!important}
+.card,.tile,.words button,dialog{background:var(--card);border:1px solid var(--line);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:0 10px 30px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.1)}
+.card{border-radius:22px;padding:16px}
+.muted{color:var(--muted)}.small{font-size:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 18px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.1);color:var(--ink);font-weight:700;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:transparent;color:#1a0904}
+.btn.danger{color:#ff8f8f}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,nav a:focus-visible,.tile:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>.btn{flex:1 1 140px}
+.bar{height:10px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--warn);border-radius:9px;transition:width .1s}
+.bar.ok>i{background:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:10px;margin-top:16px}
+.tile{position:relative;border-radius:18px;min-height:78px;cursor:pointer;color:var(--ink);font:600 30px/1 Fredoka,system-ui,sans-serif;display:grid;place-items:center;padding:8px 0 18px}
+.tile.long{font-size:22px}
+.tile.rec{background:rgba(61,220,151,.14);border-color:rgba(61,220,151,.45)}
+.tile.rec::after{content:"✓";position:absolute;top:5px;right:8px;font:700 13px system-ui;color:var(--ok)}
+.dots{position:absolute;bottom:8px;display:flex;gap:3px}
+.dots b{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.2)}
+.dots b.on{background:var(--deep)}
+.split{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:820px){.split{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}}
+.big{font:600 84px/1 Fredoka,system-ui,sans-serif;margin:0;flex:none;min-width:70px;text-align:center;text-shadow:0 0 30px rgba(47,181,176,.6)}
+.big.long{font-size:60px}
+.motion{color:var(--warn);font-weight:700}
+.cam{position:relative;background:#000;border-radius:24px;overflow:hidden;width:100%;max-height:62vh;aspect-ratio:3/4;margin-inline:auto;border:1px solid var(--line);outline:4px solid transparent;transition:outline-color .15s;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.cam.hit{outline-color:var(--ok);box-shadow:0 0 40px rgba(61,220,151,.5)}
+body>.cam{display:none}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.cam video{transform:scaleX(-1)}
+.cam .msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#fff;padding:20px}
+.cam .msg:empty{display:none}
+.cam .count{position:absolute;inset:0;display:grid;place-items:center;font:600 110px Fredoka,sans-serif;color:#fff;text-shadow:0 2px 12px #000;pointer-events:none}
+.cam .count:empty{display:none}
+.cam .hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(0,0,0,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;padding:5px 12px;border-radius:99px;font-size:14px;white-space:nowrap}
+.cam .hint:empty{display:none}
+.ring{--p:0;width:130px;height:130px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:conic-gradient(var(--accent) calc(var(--p)*1turn),rgba(255,255,255,.12) 0);box-shadow:0 0 40px rgba(47,181,176,.3)}
+.ring.ok{background:conic-gradient(var(--ok) 1turn,transparent 0);box-shadow:0 0 40px rgba(61,220,151,.5)}
+.ring>span{width:110px;height:110px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#1c3a42,#0a1c22 70%);display:grid;place-items:center;font:600 56px/1 Fredoka,sans-serif}
+.ring.long>span{font-size:36px}
+.strip{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px}
+.strip span{flex:none;min-width:44px;padding:8px 6px;text-align:center;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid transparent;font:600 26px/1 Fredoka,sans-serif}
+.strip span.cur{background:rgba(255,107,74,.2);border-color:var(--accent)}
+.strip span.done{color:var(--ok);background:rgba(61,220,151,.12)}
+.strip i{flex:none;width:14px}
+.words{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.words button{color:var(--ink);border-radius:99px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:700}
+input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:rgba(0,0,0,.25);color:var(--ink);font-size:16px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+dialog{border-radius:24px;padding:0;max-width:min(560px,94vw);background:rgba(16,34,40,.85);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(6px)}
+dialog img{display:block;width:100%;height:auto;background:#fff}
+dialog .foot{padding:12px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.tip{background:rgba(255,176,87,.12);border-color:rgba(255,176,87,.4)}
+h2{font:600 26px/1.15 Fredoka,system-ui,sans-serif;margin:0 0 8px}
+h3{margin:18px 0 6px;font-size:18px}
+a{color:#7fe3dd}
+@media(max-width:819px){.cam{max-height:44vh}header p{display:none}main{padding-top:12px}.big{font-size:64px}}
+@media(max-width:440px){nav{gap:2px;padding:5px}nav a{font-size:11.5px;padding:12px 2px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>DGS Trainer</h1>
+  <p>Fingeralphabet der Deutschen Gebärdensprache lernen – deine Kamera prüft die Handform, direkt im Browser.</p>
+  <nav id="nav">
+    <a href="#alphabet">Alphabet</a>
+    <a href="#ueben">Üben</a>
+    <a href="#buchstabieren">Buchstabieren</a>
+    <a href="#einstellungen">Einstellungen</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+  <section id="v-alphabet">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <strong id="recCount">0 von 26 Handformen aufgenommen</strong>
+        <button class="btn" data-ref>Vorlagenbild</button>
+      </div>
+      <div class="bar ok" style="margin:10px 0"><i id="recBar" style="width:0"></i></div>
+      <p class="small muted" style="margin:0">Tippe einen Buchstaben an, schau dir die Handform im Vorlagenbild an und nimm sie einmal mit der Kamera auf. Danach erkennt der Trainer diesen Buchstaben beim Üben. Die Kamera­bilder verlassen dein Gerät nicht.</p>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section id="v-detail" hidden>
+    <button class="btn" id="back">← Alphabet</button>
+    <div class="split" style="margin-top:14px">
+      <div>
+        <div class="row" style="align-items:flex-start;flex-wrap:nowrap;gap:16px">
+          <p class="big" id="dLetter">A</p>
+          <div>
+            <p id="dHint" style="margin:6px 0"></p>
+            <p id="dMotion" class="motion" style="margin:0 0 6px"></p>
+            <p class="small muted" style="margin:0">Kurzbeschreibung – maßgeblich ist das <a href="#" data-ref>Vorlagenbild</a> oder dein Kurs.</p>
+          </div>
+        </div>
+        <div id="dScore" class="card" style="margin-top:14px" hidden>
+          <div class="row" style="justify-content:space-between"><strong id="dState">Ähnlichkeit zu deiner Vorlage</strong><span id="dSeen" class="small"></span></div>
+          <div class="bar" id="dBar" style="margin:10px 0 6px"><i style="width:0"></i></div>
+          <span class="small muted" id="dDist"></span>
+        </div>
+        <div id="dRec" style="margin-top:14px"></div>
+      </div>
+      <div class="slot"></div>
+    </div>
+  </section>
+
+  <section id="v-practice" hidden>
+    <div id="pEmpty" class="card" hidden>
+      <h2>Erst ein paar Handformen aufnehmen</h2>
+      <p class="muted">Nimm im Bereich <a href="#alphabet">Alphabet</a> mindestens 3 Buchstaben auf. Dann fragt dich der Trainer hier ab.</p>
+    </div>
+    <div id="pMain" class="split">
+      <div>
+        <div class="row" style="flex-wrap:nowrap;gap:18px">
+          <div class="ring" id="pRing"><span id="pLetter">A</span></div>
+          <div>
+            <h2 id="pTitle">Gebärde diesen Buchstaben</h2>
+            <p id="pMotion" class="motion" style="margin:0"></p>
+            <p id="pSeen" class="small muted" style="margin:4px 0 0"></p>
+            <p class="small muted" style="margin:4px 0 0"><span id="pStats"></span> <span id="pStreak"></span></p>
+          </div>
+        </div>
+        <div id="pReveal" class="card tip" style="margin-top:14px" hidden></div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn" id="pShow">Zeig mir's</button>
+          <button class="btn primary" id="pNext">Weiter</button>
+        </div>
+      </div>
+      <div class="slot"></div>
+    </div>
+  </section>
+
+  <section id="v-spell" hidden>
+    <div id="sList">
+      <div class="card">
+        <h2>Eigenes Wort</h2>
+        <form id="sForm" class="row">
+          <input type="text" id="sInput" placeholder="z. B. dein Name" autocomplete="off" style="flex:1 1 200px">
+          <button class="btn primary" style="flex:0 0 auto">Hinzufügen</button>
+        </form>
+        <div class="words" id="sOwn"></div>
+      </div>
+      <h3>Übungswörter</h3>
+      <div class="words" id="sWords"></div>
+    </div>
+    <div id="sSession" hidden>
+      <button class="btn" id="sBack">← Wörter</button>
+      <div class="split" style="margin-top:14px">
+        <div>
+          <div class="strip" id="sStrip"></div>
+          <div id="sBody"></div>
+          <div class="row" style="margin-top:14px">
+            <button class="btn" id="sPrev">Zurück</button>
+            <button class="btn" id="sSkip">Überspringen</button>
+          </div>
+        </div>
+        <div class="slot"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-settings" hidden>
+    <div class="split">
+      <div class="card">
+        <h2>Erkennung</h2>
+        <label for="thr">Strenge: <strong id="thrV"></strong></label>
+        <input type="range" id="thr" min="0.08" max="0.5" step="0.01">
+        <div class="row small muted" style="justify-content:space-between"><span>streng</span><span>locker</span></div>
+        <label for="hold" style="display:block;margin-top:14px">Handform halten: <strong id="holdV"></strong> Bilder</label>
+        <input type="range" id="hold" min="3" max="30" step="1">
+        <p class="small muted">Wird ein falscher Buchstabe akzeptiert, stell die Erkennung strenger. Klappt nichts, obwohl die Hand stimmt, stell sie lockerer oder nimm die Vorlage neu auf.</p>
+      </div>
+      <div class="card">
+        <h2>Tipps</h2>
+        <ul style="padding-left:20px;margin:0">
+          <li>Gutes Licht, ruhiger Hintergrund</li>
+          <li>Ganze Hand im Bild, ca. 40–60 cm Abstand</li>
+          <li>Gebärde mit derselben Hand wie bei der Aufnahme</li>
+          <li>Bewegungen (J, Z, Ä, Ö, Ü, ß) prüft die Kamera nicht – nur die Handform</li>
+          <li>Auf dem Handy: „Zum Home-Bildschirm“ wirkt wie eine App</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Daten</h2>
+        <p class="small muted">Vorlagen und Fortschritt liegen nur in diesem Browser. Mit Export/Import nimmst du sie auf ein anderes Gerät mit.</p>
+        <div class="row">
+          <button class="btn" id="exp">Vorlagen exportieren</button>
+          <label class="btn" for="imp">Vorlagen importieren</label>
+          <input type="file" id="imp" accept="application/json,.json" hidden>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn danger" id="resetP">Fortschritt zurücksetzen</button>
+          <button class="btn danger" id="resetT">Alle Vorlagen löschen</button>
+        </div>
+        <p class="small" id="dataMsg"></p>
+      </div>
+      <div class="card">
+        <h2>Quellen</h2>
+        <p class="small">Handformen nach dem deutschen Einhand-Fingeralphabet der DGS. Vorlagenbild: Landesverband Bayern der Gehörlosen e. V., <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de">CC BY-SA 4.0</a>, via <a href="https://commons.wikimedia.org/wiki/File:Deutsche_Fingeralphabet.jpg">Wikimedia Commons</a>.</p>
+        <p class="small muted">Handerkennung: MediaPipe Hand Landmarker (Google), läuft lokal im Browser. Es werden keine Bilder gespeichert oder gesendet – nur die Handpunkte deiner Vorlagen bleiben im Browser.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="cam" id="cam">
+  <video id="video" playsinline muted></video>
+  <canvas id="overlay"></canvas>
+  <div class="msg" id="camMsg"></div>
+  <div class="count" id="camCount"></div>
+  <div class="hint" id="camHint"></div>
+</div>
+
+<dialog id="refDlg">
+  <img src="https://upload.wikimedia.org/wikipedia/commons/5/57/Deutsche_Fingeralphabet.jpg" alt="Das deutsche Fingeralphabet: gezeichnete Handformen für A bis Z, Ä, Ö, Ü und SCH" loading="lazy" width="1158" height="1715">
+  <div class="foot">
+    <span class="small muted">Bild: Landesverband Bayern der Gehörlosen e. V., CC BY-SA 4.0, via Wikimedia Commons</span>
+    <button class="btn" id="refClose">Schließen</button>
+  </div>
+</dialog>
+
+<script type="module">
+{
+const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+const MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+
+// [Buchstabe, Kurzbeschreibung, Handform-Vorlage, Bewegung]
+const DOWN = "Kurze Bewegung der Hand nach unten.";
+const LETTERS = [
+  ["A","Faust, der Daumen liegt seitlich am Zeigefinger an."],
+  ["B","Flache Hand, Finger geschlossen nach oben, Daumen in die Handfläche geklappt."],
+  ["C","Finger und Daumen gebogen – die Hand formt ein C."],
+  ["D","Zeigefinger nach oben, die übrigen Finger berühren mit den Spitzen den Daumen."],
+  ["E","Finger gekrümmt, die Fingerspitzen liegen über dem eingeklappten Daumen."],
+  ["F","Daumen und Zeigefinger bilden einen Kreis, die anderen drei Finger sind gestreckt."],
+  ["G","Zeigefinger und Daumen zeigen zur Seite, die übrigen Finger eingerollt."],
+  ["H","Zeige- und Mittelfinger gestreckt und zusammen, sie zeigen zur Seite."],
+  ["I","Kleiner Finger nach oben, die anderen Finger zur Faust."],
+  ["J","Handform wie I.","I","Der kleine Finger zeichnet ein J in die Luft."],
+  ["K","Zeigefinger nach oben, Mittelfinger schräg nach vorn, Daumen dazwischen."],
+  ["L","Daumen und Zeigefinger gestreckt, sie bilden ein L."],
+  ["M","Zeige-, Mittel- und Ringfinger zeigen nach unten."],
+  ["N","Zeige- und Mittelfinger zeigen nach unten."],
+  ["O","Alle Fingerspitzen berühren den Daumen – die Hand formt ein O."],
+  ["P","Wie K, aber die Hand zeigt nach unten."],
+  ["Q","Wie G, aber Zeigefinger und Daumen zeigen nach unten."],
+  ["R","Zeige- und Mittelfinger nach oben und überkreuzt."],
+  ["S","Faust, der Daumen liegt vor den Fingern."],
+  ["T","DGS-T: Hand seitlich, Zeigefinger zur Seite gestreckt, der Daumen liegt auf dem Zeigefinger und zeigt nach vorn."],
+  ["U","Zeige- und Mittelfinger zusammen nach oben."],
+  ["V","Zeige- und Mittelfinger gespreizt nach oben (V)."],
+  ["W","Zeige-, Mittel- und Ringfinger gespreizt nach oben."],
+  ["X","Zeigefinger hakenförmig gekrümmt, die übrigen Finger zur Faust."],
+  ["Y","Daumen und kleiner Finger abgespreizt, die anderen Finger eingerollt."],
+  ["Z","Zeigefinger gestreckt, die übrigen Finger eingerollt.","Z","Der Zeigefinger zeichnet ein Z in die Luft."],
+  ["Ä","Handform wie A.","A",DOWN],
+  ["Ö","Handform wie O.","O",DOWN],
+  ["Ü","Handform wie U.","U",DOWN],
+  ["ß","Handform wie S.","S",DOWN],
+  ["SCH","Flache Hand vom Körper weg, alle Finger gespreizt."],
+].map(([id,hint,shape,motion])=>({id,hint,shape:shape||id,motion:motion||""}));
+const BY = Object.fromEntries(LETTERS.map(l=>[l.id,l]));
+const SHAPES = LETTERS.filter(l=>l.shape===l.id);
+const WORDS = ["HALLO","DANKE","BITTE","JA","NEIN","MAMA","PAPA","HAUS","SCHULE","FISCH","KÄSE","BÄR","ÖL","MÜDE","STRAßE","TSCHÜSS","ZEBRA","QUARK","WASSER","GEBÄRDE","HAMBURG","FREUND","XYLOFON","KAFFEE"];
+const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[0,9],[9,10],[10,11],[11,12],[0,13],[13,14],[14,15],[15,16],[0,17],[17,18],[18,19],[19,20],[5,9],[9,13],[13,17]];
+const PER_RECORDING = 45, MAX_SAMPLES = 160;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+
+let T = load("dgs.vorlagen", {});                       // Handform -> [[40 Zahlen], …]
+let P = load("dgs.fortschritt", {boxes:{}, correct:0, wrong:0});
+let S = Object.assign({threshold:0.22, hold:8}, load("dgs.einstellungen", {}));
+let OWN = load("dgs.woerter", []);
+
+const has = id => (T[id]?.length || 0) > 0;
+const box = id => P.boxes[id] || 0;
+const saveT = () => { if (!save("dgs.vorlagen", T)) $("dataMsg").textContent = "Speicher voll – Vorlagen konnten nicht gesichert werden."; };
+
+// ---------- Erkennung ----------
+function rms(a, b) {
+  if (a.length !== b.length) return Infinity;
+  let s = 0;
+  for (let i = 0; i < a.length; i++) { const d = a[i] - b[i]; s += d * d; }
+  return Math.sqrt(s / a.length);
+}
+const distTo = (f, id) => T[id]?.length ? Math.min(...T[id].map(v => rms(f, v))) : null;
+function classify(f) {
+  let best = null;
+  for (const id in T) { const d = distTo(f, id); if (d != null && (!best || d < best.d)) best = {id, d}; }
+  return best;
+}
+function makeMatcher() {
+  let held = 0, cool = 0;
+  return {
+    reset(c = 0) { held = 0; cool = c; },
+    update(f, target) {
+      const s = {seen:null, dist:null, match:false, hold:0, success:false, hand:!!f};
+      if (!f) { held = 0; return s; }
+      const best = classify(f);
+      if (best && best.d < S.threshold * 1.6) s.seen = best.id;
+      s.dist = distTo(f, target);
+      s.match = s.dist != null && best?.id === target && s.dist < S.threshold;
+      if (cool > 0) { cool--; held = 0; return s; }
+      held = s.match ? held + 1 : 0;
+      s.hold = Math.min(1, held / S.hold);
+      if (held >= S.hold) { s.success = true; held = 0; }
+      return s;
+    }
+  };
+}
+const score = d => d == null ? 0 : Math.max(0, Math.min(1, 1 - d / (S.threshold * 3)));
+
+// ---------- Kamera ----------
+const cam = $("cam"), video = $("video"), canvas = $("overlay"), ctx = canvas.getContext("2d");
+let landmarker = null, stream = null, wanted = false, lastT = -1, onFrame = null, lastHand = false;
+
+function camMsg(html) { $("camMsg").innerHTML = html; }
+async function startCam() {
+  wanted = true;
+  if (stream) return;
+  if (!navigator.mediaDevices?.getUserMedia) { camMsg("<p>Dieser Browser erlaubt keinen Kamerazugriff.<br>Die Seite muss über https geöffnet sein.</p>"); return; }
+  try {
+    if (!landmarker) {
+      camMsg("<p>Handerkennung wird geladen …</p>");
+      const { HandLandmarker, FilesetResolver } = await import(MP + "/vision_bundle.mjs");
+      const files = await FilesetResolver.forVisionTasks(MP + "/wasm");
+      const opts = d => ({ baseOptions:{ modelAssetPath:MODEL, delegate:d }, runningMode:"VIDEO", numHands:1,
+        minHandDetectionConfidence:0.5, minHandPresenceConfidence:0.5, minTrackingConfidence:0.5 });
+      try { landmarker = await HandLandmarker.createFromOptions(files, opts("GPU")); }
+      catch { landmarker = await HandLandmarker.createFromOptions(files, opts("CPU")); }
+    }
+    if (!wanted) return;
+    camMsg("<p>Kamera wird gestartet …</p>");
+    const s = await navigator.mediaDevices.getUserMedia({ audio:false, video:{ facingMode:"user", width:{ideal:640}, height:{ideal:480} } });
+    if (!wanted) { s.getTracks().forEach(t => t.stop()); return; }
+    stream = s;
+    video.srcObject = stream;
+    await video.play();
+    camMsg("");
+    requestAnimationFrame(loop);
+  } catch (e) {
+    const denied = e && (e.name === "NotAllowedError" || e.name === "SecurityError");
+    camMsg(denied
+      ? "<p><strong>Kein Kamerazugriff</strong><br>Erlaube die Kamera für diese Seite in den Browser-Einstellungen.</p>"
+      : `<p><strong>Kamera oder Handerkennung nicht verfügbar</strong><br><span class="small">${esc(e?.message || e)}</span><br><button class="btn" id="camRetry" style="margin-top:10px">Nochmal versuchen</button></p>`);
+    $("camRetry")?.addEventListener("click", () => { stream = null; startCam(); });
+  }
+}
+function stopCam() {
+  wanted = false;
+  stream?.getTracks().forEach(t => t.stop());
+  stream = null;
+  video.srcObject = null;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+function loop() {
+  if (!stream) return;
+  if (video.readyState >= 2 && video.currentTime !== lastT) {
+    lastT = video.currentTime;
+    const vw = video.videoWidth, vh = video.videoHeight;
+    cam.style.aspectRatio = `${vw}/${vh}`;
+    if (canvas.width !== vw) { canvas.width = vw; canvas.height = vh; }
+    let lm = null;
+    try { lm = landmarker.detectForVideo(video, performance.now()).landmarks?.[0] || null; } catch {}
+    draw(lm, vw, vh);
+    lastHand = !!lm;
+    $("camHint").textContent = lm || $("camCount").textContent ? "" : "Halte deine Hand ins Bild";
+    onFrame?.(lm ? features(lm, vw, vh) : null);
+  }
+  requestAnimationFrame(loop);
+}
+// Punkte relativ zum Handgelenk, skaliert mit Handgelenk → Mittelfinger-Grundgelenk; gespiegelt wie ein Spiegelbild.
+function features(lm, vw, vh) {
+  const p = lm.map(q => [(1 - q.x) * vw, -q.y * vh]);
+  const [wx, wy] = p[0];
+  const sc = Math.hypot(p[9][0] - wx, p[9][1] - wy);
+  if (sc < 1) return null;
+  const v = [];
+  for (let i = 1; i < 21; i++) v.push((p[i][0] - wx) / sc, (p[i][1] - wy) / sc);
+  return v;
+}
+function draw(lm, vw, vh) {
+  ctx.clearRect(0, 0, vw, vh);
+  if (!lm) return;
+  const color = cam.classList.contains("hit") ? "#1fa66a" : "#ffffff";
+  const xy = i => [(1 - lm[i].x) * vw, lm[i].y * vh];
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = Math.max(2, vw / 160);
+  ctx.beginPath();
+  for (const [a, b] of BONES) { const [ax, ay] = xy(a), [bx, by] = xy(b); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); }
+  ctx.stroke();
+  for (let i = 0; i < 21; i++) { const [x, y] = xy(i); ctx.beginPath(); ctx.arc(x, y, [4,8,12,16,20].includes(i) ? vw/110 : vw/150, 0, 7); ctx.fill(); }
+}
+function mountCam(section) {
+  section.querySelector(".slot").appendChild(cam);
+  cam.classList.remove("hit");
+  startCam();
+}
+const hit = on => cam.classList.toggle("hit", !!on);
+const vibrate = ms => { try { navigator.vibrate?.(ms); } catch {} };
+
+// ---------- Navigation ----------
+const VIEWS = { alphabet:"v-alphabet", ueben:"v-practice", buchstabieren:"v-spell", einstellungen:"v-settings" };
+function show(id) {
+  for (const s of document.querySelectorAll("main>section")) s.hidden = s.id !== id;
+  onFrame = null;
+  document.body.appendChild(cam);
+  hit(false);
+}
+function route() {
+  const key = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : "alphabet";
+  for (const a of document.querySelectorAll("#nav a")) a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + key);
+  if (key === "alphabet") { renderGrid(); show("v-alphabet"); stopCam(); }
+  if (key === "ueben") { show("v-practice"); startPractice(); }
+  if (key === "buchstabieren") { show("v-spell"); renderWords(); }
+  if (key === "einstellungen") { show("v-settings"); stopCam(); renderSettings(); }
+}
+addEventListener("hashchange", route);
+
+// ---------- Alphabet ----------
+function renderGrid() {
+  const n = SHAPES.filter(l => has(l.id)).length;
+  $("recCount").textContent = `${n} von ${SHAPES.length} Handformen aufgenommen`;
+  $("recBar").style.width = (n / SHAPES.length * 100) + "%";
+  $("grid").innerHTML = LETTERS.map(l => `<button class="tile ${l.id.length > 1 ? "long" : ""} ${has(l.shape) ? "rec" : ""}" data-l="${l.id}" aria-label="Buchstabe ${l.id}">${l.id}<span class="dots">${[0,1,2,3].map(i => `<b class="${i < box(l.id) ? "on" : ""}"></b>`).join("")}</span></button>`).join("");
+}
+$("grid").addEventListener("click", e => { const b = e.target.closest("[data-l]"); if (b) openDetail(b.dataset.l); });
+
+let D = { letter:null, rec:null, append:false, counting:false, m:makeMatcher() };
+function openDetail(id) {
+  const l = BY[id];
+  D = { letter:l, rec:null, append:false, counting:false, m:makeMatcher() };
+  $("dLetter").textContent = l.id;
+  $("dLetter").classList.toggle("long", l.id.length > 1);
+  $("dHint").textContent = l.hint;
+  $("dMotion").textContent = l.motion;
+  renderRec();
+  show("v-detail");
+  mountCam($("v-detail"));
+  onFrame = detailFrame;
+  scrollTo(0, 0);
+}
+$("back").addEventListener("click", () => { location.hash === "#alphabet" ? route() : (location.hash = "alphabet"); });
+function renderRec() {
+  const l = D.letter, busy = D.rec || D.counting;
+  $("dScore").hidden = !has(l.shape);
+  if (l.shape !== l.id) {
+    $("dRec").innerHTML = `<p class="small muted">${has(l.shape)
+      ? `Die Handform ist dieselbe wie bei ${l.shape} – die Kamera prüft nur die Handform, die Bewegung machst du dazu.`
+      : `Nimm zuerst die Handform bei ${l.shape} auf – dieser Buchstabe nutzt dieselbe Vorlage.`}</p>`;
+    return;
+  }
+  $("dRec").innerHTML = has(l.id)
+    ? `<p class="small muted">Vorlage gespeichert (${T[l.id].length} Bilder)</p>
+       <div class="row"><button class="btn" data-rec="new" ${busy ? "disabled" : ""}>Neu aufnehmen</button><button class="btn" data-rec="add" ${busy ? "disabled" : ""}>Ergänzen</button></div>
+       <button class="btn danger" data-rec="del" style="margin-top:10px" ${busy ? "disabled" : ""}>Vorlage löschen</button>`
+    : `<button class="btn primary" data-rec="new" style="width:100%" ${busy ? "disabled" : ""}>Handform aufnehmen</button>
+       <p class="small muted">Forme den Buchstaben, tippe auf Aufnehmen und halte die Hand nach dem Countdown ca. 3 Sekunden ins Bild. Dreh sie dabei leicht hin und her.</p>`;
+}
+$("dRec").addEventListener("click", async e => {
+  const b = e.target.closest("[data-rec]"); if (!b) return;
+  const id = D.letter.id;
+  if (b.dataset.rec === "del") {
+    if (confirm(`Vorlage für ${id} löschen?`)) { delete T[id]; saveT(); renderRec(); }
+    return;
+  }
+  D.append = b.dataset.rec === "add";
+  D.counting = true; renderRec();
+  for (const n of [3, 2, 1]) { $("camCount").textContent = n; vibrate(20); await new Promise(r => setTimeout(r, 1000)); }
+  $("camCount").textContent = "";
+  D.counting = false; D.rec = [];
+  renderRec();
+});
+function detailFrame(f) {
+  const l = D.letter;
+  if (D.rec) {
+    if (f) D.rec.push(f.map(x => Math.round(x * 1000) / 1000));
+    $("camHint").textContent = `Aufnahme ${Math.round(D.rec.length / PER_RECORDING * 100)} % – Hand ruhig halten`;
+    if (D.rec.length >= PER_RECORDING) {
+      T[l.id] = (D.append ? (T[l.id] || []) : []).concat(D.rec).slice(-MAX_SAMPLES);
+      saveT();
+      D.rec = null; D.m.reset(10); vibrate(60);
+      renderRec();
+    }
+    hit(false);
+    return;
+  }
+  if (!has(l.shape)) return;
+  const s = D.m.update(f, l.shape);
+  hit(s.match);
+  $("dState").textContent = s.match ? "Passt!" : "Ähnlichkeit zu deiner Vorlage";
+  $("dSeen").textContent = s.seen ? "Erkannt: " + s.seen : "";
+  $("dBar").classList.toggle("ok", s.match);
+  $("dBar").firstElementChild.style.width = score(s.dist) * 100 + "%";
+  $("dDist").textContent = s.dist != null ? `Abstand ${s.dist.toFixed(2)} (Grenze ${S.threshold.toFixed(2)})` : "";
+}
+
+// ---------- Üben ----------
+let Q = { target:null, state:"none", m:makeMatcher(), streak:0, timer:null };
+const candidates = () => LETTERS.filter(l => has(l.shape)).map(l => l.id);
+function pickNext() {
+  const all = candidates();
+  const pool = all.length > 1 ? all.filter(x => x !== Q.target) : all;
+  const w = pool.map(id => 5 - box(id));
+  let r = Math.random() * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < pool.length; i++) { if ((r -= w[i]) < 0) return pool[i]; }
+  return pool[pool.length - 1];
+}
+function startPractice() {
+  const ok = candidates().length >= 3;
+  $("pEmpty").hidden = ok; $("pMain").hidden = !ok;
+  if (!ok) { stopCam(); return; }
+  mountCam($("v-practice"));
+  if (!Q.target || !BY[Q.target] || !has(BY[Q.target].shape)) nextQ(); else renderQ();
+  onFrame = practiceFrame;
+}
+function nextQ() {
+  clearTimeout(Q.timer);
+  Q.target = pickNext(); Q.state = "none"; Q.m.reset(8);
+  renderQ(); hit(false);
+}
+function renderQ(s = {}) {
+  const l = BY[Q.target];
+  $("pLetter").textContent = l.id;
+  $("pRing").classList.toggle("long", l.id.length > 1);
+  $("pRing").classList.toggle("ok", Q.state === "success");
+  $("pRing").style.setProperty("--p", s.hold || 0);
+  $("pTitle").textContent = Q.state === "success" ? "Richtig!" : "Gebärde diesen Buchstaben";
+  $("pTitle").style.color = Q.state === "success" ? "var(--ok)" : "";
+  $("pMotion").textContent = l.motion;
+  $("pSeen").textContent = Q.state === "none" && s.seen && s.seen !== l.shape ? "Sieht gerade aus wie: " + s.seen : "";
+  $("pStats").textContent = `✓ ${P.correct}  ✗ ${P.wrong}`;
+  $("pStreak").textContent = Q.streak >= 3 ? `· ${Q.streak} in Folge` : "";
+  $("pShow").disabled = Q.state !== "none";
+  $("pReveal").hidden = Q.state !== "revealed";
+  if (Q.state === "revealed") $("pReveal").innerHTML = `<strong>So geht ${esc(l.id)}:</strong> ${esc(l.hint)}<br><span class="small muted">Probier es jetzt noch einmal – oder weiter zum nächsten. Genaue Handform im <a href="#" data-ref>Vorlagenbild</a>.</span>`;
+}
+function grade(id, ok) {
+  if (ok) { P.boxes[id] = Math.min(4, box(id) + 1); P.correct++; } else { P.boxes[id] = 0; P.wrong++; }
+  save("dgs.fortschritt", P);
+}
+function practiceFrame(f) {
+  if (Q.state === "success") return;
+  const l = BY[Q.target];
+  const s = Q.m.update(f, l.shape);
+  hit(s.match);
+  if (s.success) {
+    if (Q.state === "none") { grade(l.id, true); Q.streak++; }
+    Q.state = "success"; vibrate(80);
+    renderQ({hold:1});
+    Q.timer = setTimeout(nextQ, 900);
+    return;
+  }
+  renderQ(s);
+}
+$("pShow").addEventListener("click", () => { if (Q.state !== "none") return; grade(Q.target, false); Q.streak = 0; Q.state = "revealed"; renderQ(); });
+$("pNext").addEventListener("click", nextQ);
+
+// ---------- Buchstabieren ----------
+function tokenize(word) {
+  const ch = Array.from(word), out = [];
+  for (let i = 0; i < ch.length; i++) {
+    if (ch.slice(i, i + 3).join("").toUpperCase() === "SCH") { out.push("SCH"); i += 2; continue; }
+    const c = ch[i];
+    if (c === "ß" || c === "ẞ") out.push("ß");
+    else if (/\s/.test(c)) { if (out.length && out[out.length - 1] !== " ") out.push(" "); }
+    else { const u = c.toUpperCase(); if (BY[u]) out.push(u); }
+  }
+  while (out[out.length - 1] === " ") out.pop();
+  return out;
+}
+function renderWords() {
+  $("sList").hidden = false; $("sSession").hidden = true;
+  stopCam();
+  $("sOwn").innerHTML = OWN.map((w, i) => `<button data-w="${esc(w)}">${esc(w)}</button>`).join("") +
+    (OWN.length ? `<button data-clear class="small muted">Liste leeren</button>` : "");
+  $("sWords").innerHTML = WORDS.map(w => `<button data-w="${w}">${w}</button>`).join("");
+}
+$("sForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const t = tokenize($("sInput").value);
+  if (!t.length) return;
+  const w = t.join("");
+  OWN = [w, ...OWN.filter(x => x !== w)].slice(0, 30);
+  save("dgs.woerter", OWN);
+  $("sInput").value = "";
+  renderWords();
+});
+for (const el of [$("sOwn"), $("sWords")]) el.addEventListener("click", e => {
+  if (e.target.closest("[data-clear]")) { if (confirm("Eigene Wörter löschen?")) { OWN = []; save("dgs.woerter", OWN); renderWords(); } return; }
+  const b = e.target.closest("[data-w]"); if (b) startSpell(b.dataset.w);
+});
+let W = { word:"", tokens:[], i:0, m:makeMatcher(), hold:0 };
+function startSpell(word) {
+  W = { word, tokens:tokenize(word), i:0, m:makeMatcher(), hold:0 };
+  W.m.reset(8);
+  $("sList").hidden = true; $("sSession").hidden = false;
+  mountCam($("v-spell"));
+  onFrame = spellFrame;
+  renderSpell();
+  scrollTo(0, 0);
+}
+$("sBack").addEventListener("click", renderWords);
+function renderSpell(s = {}) {
+  const done = W.i >= W.tokens.length;
+  $("sStrip").innerHTML = W.tokens.map((t, i) => t === " " ? "<i></i>" : `<span class="${i < W.i ? "done" : i === W.i ? "cur" : ""}">${t}</span>`).join("");
+  $("sStrip").querySelector(".cur")?.scrollIntoView({block:"nearest", inline:"center"});
+  $("sPrev").disabled = W.i === 0 || done;
+  $("sSkip").disabled = done;
+  if (done) {
+    $("sBody").innerHTML = `<div class="card" style="text-align:center"><h2>„${esc(W.word)}“ fertig buchstabiert!</h2><button class="btn primary" id="sAgain">Nochmal</button></div>`;
+    $("sAgain").addEventListener("click", () => startSpell(W.word));
+    return;
+  }
+  const l = BY[W.tokens[W.i]];
+  const dbl = W.i > 0 && W.tokens[W.i - 1] === l.id;
+  $("sBody").innerHTML = `<div class="row" style="flex-wrap:nowrap;gap:16px">
+    <div class="ring ${l.id.length > 1 ? "long" : ""}" style="--p:${s.hold || 0}"><span>${l.id}</span></div>
+    <div>${has(l.shape)
+      ? `<h2>Gebärde ${l.id}</h2>${l.motion ? `<p class="motion" style="margin:0">${l.motion}</p>` : ""}${dbl ? `<p class="small muted" style="margin:4px 0 0">Doppelbuchstabe: Hand kurz zur Seite versetzen.</p>` : ""}`
+      : `<p class="motion">Für ${l.shape} gibt es noch keine Vorlage – gebärde ihn trotzdem und tippe auf „Überspringen“.</p>`}</div></div>`;
+}
+function advance(step) {
+  W.i = Math.max(0, W.i + step);
+  while (W.i < W.tokens.length && W.tokens[W.i] === " ") W.i += step > 0 ? 1 : -1;
+  W.i = Math.max(0, W.i);
+  W.m.reset(step > 0 ? 12 : 8);
+  hit(false);
+  if (W.i >= W.tokens.length) vibrate(120);
+  renderSpell();
+}
+$("sSkip").addEventListener("click", () => advance(1));
+$("sPrev").addEventListener("click", () => advance(-1));
+function spellFrame(f) {
+  if (W.i >= W.tokens.length) return;
+  const l = BY[W.tokens[W.i]];
+  if (!has(l.shape)) return;
+  const s = W.m.update(f, l.shape);
+  hit(s.match);
+  if (s.success) { vibrate(40); advance(1); return; }
+  const ring = $("sBody").querySelector(".ring");
+  ring?.style.setProperty("--p", s.hold);
+}
+
+// ---------- Einstellungen ----------
+function renderSettings() {
+  $("thr").value = S.threshold; $("thrV").textContent = S.threshold.toFixed(2);
+  $("hold").value = S.hold; $("holdV").textContent = S.hold;
+  $("resetT").textContent = `Alle Vorlagen löschen (${SHAPES.filter(l => has(l.id)).length})`;
+}
+$("thr").addEventListener("input", e => { S.threshold = +e.target.value; save("dgs.einstellungen", S); renderSettings(); });
+$("hold").addEventListener("input", e => { S.hold = +e.target.value; save("dgs.einstellungen", S); renderSettings(); });
+$("resetP").addEventListener("click", () => { if (confirm("Lernfortschritt zurücksetzen?")) { P = {boxes:{}, correct:0, wrong:0}; save("dgs.fortschritt", P); $("dataMsg").textContent = "Fortschritt zurückgesetzt."; } });
+$("resetT").addEventListener("click", () => { if (confirm("Alle Vorlagen löschen?")) { T = {}; saveT(); renderSettings(); $("dataMsg").textContent = "Vorlagen gelöscht."; } });
+$("exp").addEventListener("click", () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify({app:"dgs-trainer", version:1, vorlagen:T})], {type:"application/json"}));
+  const a = Object.assign(document.createElement("a"), {href:url, download:"dgs-vorlagen.json"});
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+});
+$("imp").addEventListener("change", async e => {
+  const file = e.target.files[0]; e.target.value = "";
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    const v = data.vorlagen || data;
+    const clean = {};
+    for (const id of Object.keys(v)) {
+      if (!BY[id] || BY[id].shape !== id || !Array.isArray(v[id])) continue;
+      const rows = v[id].filter(r => Array.isArray(r) && r.length === 40 && r.every(Number.isFinite));
+      if (rows.length) clean[id] = rows.slice(-MAX_SAMPLES);
+    }
+    if (!Object.keys(clean).length) throw new Error("keine Vorlagen gefunden");
+    T = Object.assign(T, clean); saveT(); renderSettings();
+    $("dataMsg").textContent = `${Object.keys(clean).length} Handformen importiert.`;
+  } catch (err) { $("dataMsg").textContent = "Import fehlgeschlagen: " + err.message; }
+});
+
+// ---------- Vorlagenbild ----------
+document.addEventListener("click", e => { if (e.target.closest("[data-ref]")) { e.preventDefault(); $("refDlg").showModal(); } });
+$("refClose").addEventListener("click", () => $("refDlg").close());
+$("refDlg").addEventListener("click", e => { if (e.target === $("refDlg")) $("refDlg").close(); });
+
+route();
+}
+</script>
+</body>
+</html>
